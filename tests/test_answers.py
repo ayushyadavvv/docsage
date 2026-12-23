@@ -3,8 +3,9 @@ from docsage.evaluate import has_facts
 from docsage.pipeline import NOT_FOUND, ask, check, standalone_question
 
 
-def test_irrelevant_question_never_reaches_the_llm(store, fake_llm):
+def test_irrelevant_question_never_reaches_the_llm(store, fake_llm, monkeypatch):
     calls, _ = fake_llm
+    monkeypatch.setattr(config, "MIN_SCORE", -4.0)
     answer = ask(store, "zebra quantum pizza")
     assert (answer.text, answer.found, calls) == (NOT_FOUND, False, [])
 
