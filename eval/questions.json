@@ -52,5 +52,19 @@
   {"split": "dev", "question": "Which programming language should I learn first?", "document": null, "heading": null, "facts": []},
   {"split": "dev", "question": "Does the company offer a pension plan?", "document": null, "heading": null, "facts": []},
   {"split": "dev", "question": "Is there a phone number for customer support?", "document": null, "heading": null, "facts": []},
-  {"split": "dev", "question": "Can I sell my account to another person?", "document": null, "heading": null, "facts": []}
+  {"split": "dev", "question": "Can I sell my account to another person?", "document": null, "heading": null, "facts": []},
+  {"split": "dev", "question": "Will I be paid for holidays I never used?", "document": "leave-policy.md", "heading": "Earned leave", "facts": ["not|lapses|no"]},
+  {"split": "dev", "question": "How early must I tell my manager before going on vacation?", "document": "leave-policy.md", "heading": "How to apply", "facts": ["7|seven"]},
+  {"split": "dev", "question": "Can I expense a beer with dinner?", "document": "expense-policy.md", "heading": "Meals", "facts": ["never|not|no"]},
+  {"split": "dev", "question": "I lost the receipt for a ₹300 taxi, is that a problem?", "document": "expense-policy.md", "heading": "Claiming", "facts": ["500|not|no"]},
+  {"split": "dev", "question": "Will I get in trouble for telling you my phone was stolen?", "document": "security-handbook.md", "heading": "Lost or stolen", "facts": ["not|no"]},
+  {"split": "dev", "question": "Do I have to change my password every few months?", "document": "security-handbook.md", "heading": "Passwords", "facts": ["not|no"]},
+  {"split": "dev", "question": "Our whole system is down at 3 am, how fast will you answer an Enterprise customer?", "document": "product-plans.md", "heading": "Enterprise", "facts": ["30"]},
+  {"split": "dev", "question": "When will the refunded money show up on my card?", "document": "refund-and-billing.md", "heading": "Refunds", "facts": ["5 to 10|5-10"]},
+  {"split": "dev", "question": "It says I cannot use the service from my country", "document": "error-codes.md", "heading": "4031", "facts": ["administrator|admin"]},
+  {"split": "dev", "question": "Can we ship a fix on Friday?", "document": "engineering-guide.md", "heading": "Releases", "facts": ["no|not"]},
+  {"split": "dev", "question": "How much notice must I give if I quit after a year?", "document": "joining-guide.md", "heading": "Probation", "facts": ["60"]},
+  {"split": "dev", "question": "Can I work from Thailand for a month?", "document": "joining-guide.md", "heading": "Working from home", "facts": ["20"]},
+  {"split": "dev", "question": "How many floors does the head office have?", "document": null, "heading": null, "facts": []},
+  {"split": "dev", "question": "What was the company's profit last year?", "document": null, "heading": null, "facts": []}
 ]

@@ -89,7 +89,8 @@ def grade_answers(store: Store, items: list[dict]) -> tuple[float, float]:
         good = answer.found and has_facts(answer.text, item["facts"])
         right += good
         print(f"  {'ok  ' if good else 'MISS'} {item['question']}\n       -> {answer.text[:230]}"
-              + (f"\n       warnings: {answer.warnings}" if answer.warnings else ""))
+              + (f"\n       warnings: {answer.warnings}" if answer.warnings else "")
+              + ("" if answer.found else f"\n       stopped by: {answer.written_by}"))
     for item in unanswerable:
         answer = ask(store, item["question"])
         refused += not answer.found
@@ -102,6 +103,7 @@ def main() -> None:
     args = argparse.ArgumentParser()
     args.add_argument("--llm", action="store_true")
     args.add_argument("--tune", action="store_true")
+    args.add_argument("--split", choices=["dev", "test"], default="test", help="use dev while changing things")
     args.add_argument("--min-top3", type=float, default=0.0, help="fail if the best search is worse than this")
     args.add_argument("--min-right", type=float, default=0.0, help="fail if fewer answers are right")
     args.add_argument("--min-refused", type=float, default=0.0, help="fail if it makes up answers too often")
@@ -111,9 +113,9 @@ def main() -> None:
     if a.tune:
         print(f"suggested MIN_SCORE from the dev questions: {tune(store):.1f} (now {config.MIN_SCORE})\n")
 
-    test = questions("test")
+    test = questions(a.split)
     answerable = [i for i in test if i["document"]]
-    print(f"Search, on {len(answerable)} test questions:\n")
+    print(f"Search, on {len(answerable)} {a.split} questions:\n")
     print("| Method | Right chunk is first | Right chunk in top 3 | MRR | Time per question |\n|---|---|---|---|---|")
     results = {}
     for mode in MODES:

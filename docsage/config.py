@@ -21,4 +21,4 @@ CONTEXT_CHUNKS = int(os.getenv("CONTEXT_CHUNKS", "4"))  # how many chunks the LL
 
 # If even the best chunk scores below this, DocSage says "I don't know".
 # Chosen on the "dev" questions only: python -m docsage.evaluate --tune
-MIN_SCORE = float(os.getenv("MIN_SCORE", "-4.0"))
+MIN_SCORE = float(os.getenv("MIN_SCORE", "-9.4"))
