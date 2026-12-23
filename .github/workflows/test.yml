@@ -1,0 +1,46 @@
+name: RAG test with real AI models
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -r requirements.txt
+      - run: python -m pytest -q
+
+  real-models:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      LLM_MODEL: llama3.2:3b
+      LLM_BASE_URL: http://localhost:11434/v1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -r requirements.txt
+      - name: Start an open-source LLM (no API key needed)
+        run: |
+          docker run -d --name ollama -p 11434:11434 ollama/ollama
+          sleep 5
+          docker exec ollama ollama pull "$LLM_MODEL" 2>&1 | tail -1
+      - name: Measure search quality and grade the answers
+        run: python -u -m docsage.evaluate --tune --llm | tee result.txt; exit ${PIPESTATUS[0]}
+      - name: Try the running app
+        run: |
+          python -m uvicorn docsage.api:app --port 8000 &
+          for i in $(seq 60); do curl -sf localhost:8000/health && break; sleep 1; done
+          curl -sf -X POST localhost:8000/documents/samples
+          curl -sf localhost:8000/ask -H 'Content-Type: application/json' -d '{"question": "What does ERR-4290 mean?"}' | tee answer.json
+          python -c "import json; a = json.load(open('answer.json')); assert a['found'] and a['sources'][0]['place'].endswith('ERR-4290: Too many requests')"

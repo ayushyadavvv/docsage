@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DocSage</title>
+<style>
+  :root { --paper:#fbfaf7; --ink:#20242b; --dim:#636a75; --line:#dcd9d0; --mark:#ffe58a; --blue:#1f4fa3; --side:#f1efe8; --bad:#a63a1e; }
+  @media (prefers-color-scheme: dark) { :root { --paper:#171a1f; --ink:#e9e7e1; --dim:#a0a5ae; --line:#343942; --mark:#5c4d12; --blue:#8fb4f5; --side:#1e2228; --bad:#f09a80; } }
+  * { box-sizing:border-box; }
+  body { margin:0; height:100vh; display:grid; grid-template-columns:270px 1fr; background:var(--paper); color:var(--ink); font:16px/1.55 system-ui,sans-serif; }
+  aside { background:var(--side); border-right:1px solid var(--line); padding:20px; overflow:auto; }
+  h1 { font:600 24px/1.2 Georgia,serif; margin:0 0 4px; } h2 { font-size:14px; margin:24px 0 8px; }
+  .dim { color:var(--dim); font-size:14px; } p { margin:0 0 10px; }
+  main { display:flex; flex-direction:column; min-width:0; min-height:0; }
+  #talk { flex:1; overflow:auto; padding:28px 24px; } #talk > * { max-width:720px; margin:0 auto 24px; }
+  .q { font:600 19px/1.4 Georgia,serif; } .a { white-space:pre-wrap; }
+  form { border-top:1px solid var(--line); padding:14px 24px; } form div { max-width:720px; margin:0 auto; display:flex; gap:8px; }
+  input[type=text] { flex:1; min-width:0; font:inherit; padding:10px 12px; border:1px solid var(--line); border-radius:6px; background:var(--paper); color:var(--ink); }
+  button, .button { font:inherit; font-size:14px; padding:8px 14px; border:1px solid var(--line); border-radius:6px; background:none; color:var(--ink); cursor:pointer; display:inline-block; }
+  button:hover, .button:hover { border-color:var(--ink); } button:disabled { opacity:.5; cursor:default; }
+  form button { background:var(--blue); border-color:var(--blue); color:var(--paper); }
+  .cite { border:0; background:var(--mark); color:var(--ink); padding:0 5px; margin:0 1px; border-radius:3px; font-size:13px; line-height:1.4; }
+  details { border-top:1px solid var(--line); padding:8px 0; font-size:14px; } details:last-child { border-bottom:1px solid var(--line); }
+  summary { cursor:pointer; } details p { margin:8px 0 4px; } .srcs { margin-top:14px; }
+  .warn { color:var(--bad); font-size:14px; margin-top:8px; }
+  ul { list-style:none; padding:0; margin:0; } li { display:flex; gap:6px; align-items:center; justify-content:space-between; font-size:14px; padding:4px 0; }
+  li span { overflow-wrap:anywhere; } li button { padding:2px 8px; font-size:13px; } .try { display:flex; flex-wrap:wrap; gap:8px; }
+  :focus-visible { outline:2px solid var(--blue); outline-offset:2px; }
+  @media (max-width:720px) { body { grid-template-columns:1fr; grid-template-rows:auto 1fr; } aside { max-height:34vh; border-right:0; border-bottom:1px solid var(--line); } }
+</style>
+</head>
+<body>
+<aside>
+  <h1>DocSage</h1><p class="dim" id="model"></p>
+  <label class="button">Add a document<input type="file" id="file" accept=".pdf,.docx,.md,.txt" hidden></label>
+  <p class="dim" id="note" role="status" style="margin-top:8px">PDF, Word, Markdown or text</p>
+  <h2>Your documents</h2><ul id="docs"></ul>
+  <button id="samples" style="margin-top:10px">Load the sample documents</button>
+</aside>
+<main>
+  <div id="talk"><section id="start"><p class="q">Ask your documents a question.</p>
+    <p>Every answer shows where it came from. If the answer isn't there, DocSage says so.</p><div class="try" id="try"></div></section></div>
+  <form id="ask"><div><input type="text" id="question" placeholder="How many sick days do I get?" aria-label="Your question" autocomplete="off" maxlength="2000"><button>Ask</button></div></form>
+</main>
+<script>
+const $ = id => document.getElementById(id), past = [];
+// Text from documents is always added as text, never as HTML, so a document can't run code here.
+function el(tag, text = "", cls = "") { const e = document.createElement(tag); e.textContent = text; e.className = cls; return e; }
+async function call(url, options) {
+  const r = await fetch(url, options).catch(() => { throw Error("Can't reach the server. Is it still running?"); });
+  const body = await r.json().catch(() => ({}));
+  if (!r.ok) throw Error(typeof body.detail === "string" ? body.detail : "That didn't work. Try again.");
+  return body;
+}
+async function refresh() {
+  const docs = await call("/documents");
+  $("docs").replaceChildren(...(docs.length ? docs.map(d => {
+    const li = el("li"), b = el("button", "Remove"); b.setAttribute("aria-label", "Remove " + d.name);
+    b.onclick = async () => { b.disabled = true; await call("/documents/" + encodeURIComponent(d.name), {method: "DELETE"}).catch(e => $("note").textContent = e.message); refresh(); };
+    li.append(el("span", d.name), b); return li;
+  }) : [el("li", "None yet", "dim")]));
+}
+$("file").onchange = async e => {
+  const file = e.target.files[0]; if (!file) return;
+  const data = new FormData(); data.append("file", file); $("note").textContent = `Reading ${file.name}…`;
+  try { const r = await call("/documents", {method: "POST", body: data}); $("note").textContent = `Added ${r.name}`; } catch (err) { $("note").textContent = err.message; }
+  e.target.value = ""; refresh();
+};
+$("samples").onclick = async e => {
+  e.target.disabled = true; $("note").textContent = "Adding samples…";
+  try { const r = await call("/documents/samples", {method: "POST"}); $("note").textContent = `Added ${r.added.length} documents`; } catch (err) { $("note").textContent = err.message; }
+  e.target.disabled = false; refresh();
+};
+function show(box, r) {
+  const a = el("div", "", "a"), srcs = el("div", "", "srcs");
+  r.sources.forEach(s => { const d = el("details"); d.append(el("summary", `[${s.number}] ${s.document}, ${s.place}`), el("p", s.text)); srcs.append(d); });
+  r.answer.split(/(\[\d+\])/).forEach(part => {
+    const n = /^\[(\d+)\]$/.exec(part);
+    if (!n || !srcs.children[n[1] - 1]) return a.append(part);
+    const b = el("button", n[1], "cite"); b.setAttribute("aria-label", "Show source " + n[1]);
+    b.onclick = () => { const d = srcs.children[n[1] - 1]; d.open = true; d.scrollIntoView({block: "nearest"}); }; a.append(b);
+  });
+  box.replaceChildren(a, ...r.warnings.map(w => el("div", w, "warn")), srcs);
+}
+$("ask").onsubmit = async e => {
+  e.preventDefault(); const question = $("question").value.trim(); if (question.length < 2) return;
+  const button = e.target.querySelector("button"); if (button.disabled) return;
+  $("start")?.remove(); $("question").value = ""; button.disabled = true;
+  const turn = el("section"), box = el("div", "Searching your documents…", "dim"); turn.append(el("p", question, "q"), box); $("talk").append(turn); turn.scrollIntoView();
+  try {
+    const r = await call("/ask", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({question, history: past.slice(-3)})});
+    box.className = ""; show(box, r); if (r.found) past.push({question, answer: r.answer});
+  } catch (err) { box.className = "warn"; box.textContent = err.message; }
+  button.disabled = false; $("question").focus(); turn.scrollIntoView();
+};
+["How many vacation days do I get?", "What does ERR-4290 mean?", "Who is the CEO?"].forEach(t => { const b = el("button", t); b.onclick = () => { $("question").value = t; $("ask").requestSubmit(); }; $("try").append(b); });
+call("/health").then(h => $("model").textContent = h.llm ? `Answers by ${h.llm}` : "Quoting mode. Set LLM_MODEL for written answers.").catch(() => {});
+refresh().catch(e => $("note").textContent = e.message);
+</script></body></html>
