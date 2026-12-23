@@ -1,6 +1,6 @@
 # DocSage
 
-[![RAG test with real AI models](https://github.com/ay2802/docsage/actions/workflows/test.yml/badge.svg)](https://github.com/ay2802/docsage/actions/workflows/test.yml)
+[![RAG test with real AI models](https://github.com/ayushyadavvv/docsage/actions/workflows/test.yml/badge.svg)](https://github.com/ayushyadavvv/docsage/actions/workflows/test.yml)
 
 Ask questions about your own PDF, Word and text files. Every answer shows its source, and when the answer isn't in
 your documents, DocSage says so instead of making something up.
@@ -44,7 +44,7 @@ Choosing the cut-off, the prompt and the model on the dev questions raised that 
 
 ## Run it
 
-**In the browser, with nothing to install:** open [this link](https://codespaces.new/ay2802/docsage) and press
+**In the browser, with nothing to install:** open [this link](https://codespaces.new/ayushyadavvv/docsage) and press
 **Create codespace**. GitHub prepares a machine and starts DocSage. Then press **Load the sample documents**.
 
 **On your computer** (Python 3.11 or newer):
