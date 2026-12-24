@@ -1,0 +1,28 @@
+name: Train the reranker
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [train-reranker]
+
+permissions:
+  contents: read
+
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -r requirements.txt transformers
+      - run: pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - name: Quick check on a handful of questions
+        run: python -u -m docsage.train_reranker --questions 64 --test-limit 50 --out data/check
+      - name: Train on 20,000 questions and test on unseen ones
+        run: python -u -m docsage.train_reranker --questions 20000
+      - uses: actions/upload-artifact@v4
+        with:
+          name: reranker
+          path: data/reranker
