@@ -52,7 +52,7 @@ def squad(split: str) -> tuple[list[str], list[list[int]], list[tuple[str, int]]
 
 def logits(model, tokenizer, pairs: list[tuple[str, str]]):
     batch = tokenizer([q for q, _ in pairs], [t for _, t in pairs], padding=True, truncation="only_second",
-                      max_length=320, return_tensors="pt")
+                      max_length=256, return_tensors="pt")
     return model(**batch).logits[:, 0]
 
 
@@ -69,7 +69,7 @@ def scores(model, tokenizer, pairs: list[tuple[str, str]]) -> list[float]:
 
 
 def train(model, tokenizer, count: int, epochs: int, seed: int) -> int:
-    """Each question: its own paragraph (yes), two from the same article and one random one (no)."""
+    """Each question: its own paragraph (yes) and another from the same article (no), which is hard to tell apart."""
     rng = random.Random(seed)
     texts, articles, asked = squad("train")
     article_of = {p: numbers for numbers in articles for p in numbers}
@@ -77,20 +77,21 @@ def train(model, tokenizer, count: int, epochs: int, seed: int) -> int:
     pairs = []
     for question, right in chosen:
         near = [p for p in article_of[right] if p != right]
-        wrong = rng.sample(near, min(2, len(near))) + [rng.choice([p for p in range(len(texts)) if p != right])]
+        wrong = [rng.choice(near)] if near else [rng.choice([p for p in range(len(texts)) if p != right])]
         pairs += [(question, texts[right], 1.0)] + [(question, texts[p], 0.0) for p in wrong]
-    rng.shuffle(pairs)
-
     size = 32
-    steps = epochs * ((len(pairs) + size - 1) // size)
+    # Batches of similar length waste less time on padding; the batches themselves are in random order
+    pairs.sort(key=lambda p: len(p[0]) + len(p[1]))
+    batches = [pairs[start : start + size] for start in range(0, len(pairs), size)]
+    rng.shuffle(batches)
+    steps = epochs * len(batches)
     optimizer = torch.optim.AdamW(model.parameters(), lr=2e-5, weight_decay=0.01)
     schedule = torch.optim.lr_scheduler.OneCycleLR(optimizer, 2e-5, total_steps=steps, pct_start=0.1,
                                                    anneal_strategy="linear", cycle_momentum=False)
     model.train()
     step = 0
     for _ in range(epochs):
-        for start in range(0, len(pairs), size):
-            part = pairs[start : start + size]
+        for part in batches:
             output = logits(model, tokenizer, [(q, t) for q, t, _ in part])
             loss = torch.nn.functional.binary_cross_entropy_with_logits(output, torch.tensor([y for *_, y in part]))
             loss.backward()
@@ -138,7 +139,7 @@ def rerank(model, tokenizer, asked, chunks, found) -> list[list[int]]:
 def test_sets(embedder, limit: int):
     """(name, questions, chunks, search candidates, right chunks) for both tests."""
     texts, _, asked = squad("dev")
-    asked = asked[:limit] if limit else asked
+    asked = random.Random(0).sample(asked, limit) if limit else asked
     words = [q for q, _ in asked]
     yield "SQuAD (unseen articles)", words, texts, candidates(embedder, texts, words), [{p} for _, p in asked]
 
@@ -155,7 +156,7 @@ def main() -> None:
     args = argparse.ArgumentParser()
     args.add_argument("--questions", type=int, default=20000)
     args.add_argument("--epochs", type=int, default=1)
-    args.add_argument("--test-limit", type=int, default=0, help="0 = every SQuAD dev question")
+    args.add_argument("--test-limit", type=int, default=3000, help="SQuAD dev questions to test on, 0 = all")
     args.add_argument("--seed", type=int, default=7)
     args.add_argument("--out", default="data/reranker")
     a = args.parse_args()
