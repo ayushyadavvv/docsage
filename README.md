@@ -42,6 +42,19 @@ How to read this honestly:
 The first version got only 57% of the answers right. Its relevance cut-off was a guess and rejected good results.
 Choosing the cut-off, the prompt and the model on the dev questions raised that to 89%.
 
+### Fine-tuning the reranker
+
+I fine-tuned the reranker on 20,000 SQuAD 2.0 questions and tested it on articles it had not seen
+([training run](https://github.com/ayushyadavvv/docsage/actions/runs/51696714604),
+[code](https://github.com/ayushyadavvv/docsage/blob/train-reranker/docsage/train_reranker.py)).
+
+| Right passage is first | Original reranker | Fine-tuned |
+|---|---|---|
+| 3,000 unseen SQuAD questions | 88.9% | 90.4% |
+| 28 questions on the sample company documents | 82.1% | 82.1% |
+
+The gain is small and did not carry over to the company documents, so the app still uses the original reranker.
+
 ## Run it
 
 **In the browser, with nothing to install:** open [this link](https://codespaces.new/ayushyadavvv/docsage) and press
